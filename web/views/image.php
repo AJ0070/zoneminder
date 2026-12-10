@@ -627,6 +627,16 @@ if ( $errorText ) {
   } else {
     ZM\Debug("Doing a scaled image: scale($scale) width($width) height($height)");
     $i = null;
+    if (!($width && $height) && ($size = @getimagesize($path)) && $size[2] === IMAGETYPE_JPEG && $size[0] && $size[1]) {
+      $cached_width = $width ?: intval($height ? ($height * $size[0]) / $size[1] : $size[0] * $scale / 100.0);
+      $cached_height = $height ?: intval($width ? ($width * $size[1]) / $size[0] : $size[1] * $scale / 100.0);
+      $cached_path = preg_replace('/\.jpg$/', "-{$cached_width}x{$cached_height}.jpg", $path);
+      if ($cached_width && $cached_height && file_exists($cached_path) && !(filemtime($cached_path) < filemtime($path))) {
+        $width = $cached_width;
+        $height = $cached_height;
+        if ($width == $size[0] && $height == $size[1]) ZM\Warning('No change to width despite scaling.');
+      }
+    }
     if ( ! ( $width && $height ) ) {
       $i = imagecreatefromjpeg($path);
       if ( !$i ) {
