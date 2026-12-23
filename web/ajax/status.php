@@ -124,6 +124,7 @@ $statusData = array(
     'table' => 'Events',
     'defaultLimit' => 100,
     'selector' => 'Events.MonitorId',
+    'monitorColumn' => 'Events.MonitorId',
     'elements' => array(
       'Id' => true,
       'MonitorId' => true,
@@ -267,7 +268,7 @@ function statusHideMonitorCredentials(array $row) {
 }
 
 function collectData() {
-  global $statusData;
+  global $statusData, $user;
 
   $entity = strtolower(validJsStr($_REQUEST['entity']));
   if (!isset($statusData[$entity])) {
@@ -406,6 +407,12 @@ function collectData() {
         $index++;
       }
       $sql .= ' WHERE '.join(' AND ', $where);
+    }
+    # Rows of monitors the user cannot view are left out, whether or not an id was given.
+    if ( !empty($entitySpec['monitorColumn']) && count($user->unviewableMonitorIds()) ) {
+      $viewableIds = array_map('intval', $user->viewableMonitorIds());
+      $sql .= ($id && !empty($entitySpec['selector']) ? ' AND ' : ' WHERE ')
+        .$entitySpec['monitorColumn'].' IN ('.(count($viewableIds) ? join(',', $viewableIds) : '0').')';
     }
     if ( $groupSql )
       $sql .= ' GROUP BY '.join(',', array_unique($groupSql));
